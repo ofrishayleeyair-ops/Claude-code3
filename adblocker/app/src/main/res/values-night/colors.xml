@@ -1,0 +1,9 @@
+<resources>
+    <color name="brand">#7BD9A0</color>
+    <color name="status_on">#7BD9A0</color>
+    <color name="status_on_container">#11391F</color>
+    <color name="status_paused">#F3BE6B</color>
+    <color name="status_paused_container">#3E2C08</color>
+    <color name="status_off">#AEB3B9</color>
+    <color name="status_off_container">#2B2E32</color>
+</resources>

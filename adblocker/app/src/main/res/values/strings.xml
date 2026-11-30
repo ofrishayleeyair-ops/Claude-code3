@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Simple AdBlock</string>
     <string name="ad_closer_label">Simple AdBlock – auto-close ads</string>
-    <string name="ad_closer_description">Detects full-screen ads in games and apps, taps their close/skip button or presses Back, and returns you to your game. It only looks at screens that belong to ad networks and never reads or stores anything you type.</string>
+    <string name="ad_closer_description">Detects full-screen ads in games and apps, taps their close or skip button or presses Back, and returns you to your game. It only acts on screens that belong to ad networks and never reads or stores anything you type.</string>
+    <string name="tips">1.  Private DNS → Off\nSettings › Connections › More connection settings › Private DNS. If it\'s on, apps skip the blocker.\n\n2.  Always-on VPN\nSame screen › VPN › ⚙ next to Simple AdBlock. Keeps blocking on after a restart.\n\n3.  Battery → Unrestricted\nSettings › Apps › Simple AdBlock › Battery.\n\n4.  Browser secure DNS → Off\nIn Chrome or Samsung Internet settings.\n\n5.  \"Restricted setting\" message?\nSettings › Apps › Simple AdBlock › ⋮ › Allow restricted settings, then turn on auto-close again.</string>
+    <string name="limits">Ads served from the same servers as an app\'s own content, like YouTube, Instagram and TikTok feed ads, can\'t be blocked this way. Reward ads only pay out when you watch them, so add those games under \"Games with reward ads\".</string>
 </resources>

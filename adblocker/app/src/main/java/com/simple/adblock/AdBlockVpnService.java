@@ -125,7 +125,7 @@ public class AdBlockVpnService extends VpnService {
                 Packets.DnsQuery q = Packets.parse(buf, n);
                 if (q == null) continue;
                 totalCount.incrementAndGet();
-                if (Prefs.autoCloseEnabled(this) && blocklist.isBlocked(q.queryName)) {
+                if (!Prefs.isPaused(this) && blocklist.isBlocked(q.queryName)) {
                     blockedCount.incrementAndGet();
                     lastBlocked = q.queryName;
                     byte[] ans = Packets.blockedResponse(q.dnsPayload);
@@ -175,6 +175,7 @@ public class AdBlockVpnService extends VpnService {
         }
         blocklist = bl;
         listSize = bl.size();
+        Prefs.setListCount(this, bl.size());
     }
 
     private void refreshListIfNeeded() {

@@ -1,131 +1,99 @@
 package com.simple.adblock;
 
 import android.Manifest;
-import android.app.Activity;
+import android.app.StatusBarManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.graphics.Typeface;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.Icon;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.view.Gravity;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import android.text.format.DateUtils;
+import android.transition.TransitionManager;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
-public class MainActivity extends Activity {
-    private static final int VPN_REQUEST = 1;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
-    private TextView status;
-    private TextView stats;
-    private TextView closerStatus;
-    private Button pauseButton;
-    private Button allowedButton;
-    private Button toggle;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.DynamicColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.snackbar.Snackbar;
+
+import java.io.File;
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+public class MainActivity extends AppCompatActivity {
+    private ImageView statusIcon;
+    private TextView statusTitle, statusDetail, statBlocked, statClosed;
+    private TextView autoCloseSummary, allowedSummary, listTitle, listSummary, tipsBody;
+    private MaterialButton mainButton, secondaryButton, updateButton;
+    private MaterialSwitch autoCloseSwitch;
+    private View tipsChevron;
+    private boolean updating;
+
+    private final NumberFormat numbers = NumberFormat.getIntegerInstance();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
-            refresh();
+            refreshLive();
             handler.postDelayed(this, 1000);
         }
     };
 
+    private final ActivityResultLauncher<Intent> vpnConsent = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), r -> {
+                if (r.getResultCode() == RESULT_OK) startVpn();
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        DynamicColors.applyToActivityIfAvailable(this); // match the phone's wallpaper colours
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+        Ui.applySystemBarPadding(findViewById(R.id.content), true, true);
 
-        int pad = (int) (24 * getResources().getDisplayMetrics().density);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, pad * 2, pad, pad);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        statusIcon = findViewById(R.id.statusIcon);
+        statusTitle = findViewById(R.id.statusTitle);
+        statusDetail = findViewById(R.id.statusDetail);
+        statBlocked = findViewById(R.id.statBlocked);
+        statClosed = findViewById(R.id.statClosed);
+        autoCloseSummary = findViewById(R.id.autoCloseSummary);
+        allowedSummary = findViewById(R.id.allowedSummary);
+        listTitle = findViewById(R.id.listTitle);
+        listSummary = findViewById(R.id.listSummary);
+        tipsBody = findViewById(R.id.tipsBody);
+        tipsChevron = findViewById(R.id.tipsChevron);
+        mainButton = findViewById(R.id.mainButton);
+        secondaryButton = findViewById(R.id.secondaryButton);
+        updateButton = findViewById(R.id.updateButton);
+        autoCloseSwitch = findViewById(R.id.autoCloseSwitch);
 
-        TextView title = new TextView(this);
-        title.setText("Simple AdBlock");
-        title.setTextSize(28);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        root.addView(title);
-
-        status = new TextView(this);
-        status.setTextSize(20);
-        status.setPadding(0, pad, 0, pad / 2);
-        root.addView(status);
-
-        toggle = new Button(this);
-        toggle.setTextSize(18);
-        toggle.setOnClickListener(v -> {
-            if (AdBlockVpnService.running) stopBlocking(); else startBlocking();
-        });
-        root.addView(toggle, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        Button update = new Button(this);
-        update.setText("Update block list now");
-        update.setOnClickListener(v -> updateList());
-        root.addView(update, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        closerStatus = new TextView(this);
-        closerStatus.setTextSize(18);
-        closerStatus.setPadding(0, pad, 0, pad / 2);
-        root.addView(closerStatus);
-
-        Button closer = new Button(this);
-        closer.setText("Set up auto-close ads");
-        closer.setOnClickListener(v -> {
-            Toast.makeText(this, "Tap \"Installed apps\" › Simple AdBlock › turn it on",
-                    Toast.LENGTH_LONG).show();
-            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-        });
-        root.addView(closer, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        pauseButton = new Button(this);
-        pauseButton.setOnClickListener(v -> {
-            Prefs.setAutoCloseEnabled(this, !Prefs.autoCloseEnabled(this));
-            refresh();
-        });
-        root.addView(pauseButton, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        allowedButton = new Button(this);
-        allowedButton.setOnClickListener(v -> startActivity(new Intent(this, AppPickerActivity.class)));
-        root.addView(allowedButton, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        stats = new TextView(this);
-        stats.setPadding(0, pad, 0, pad);
-        stats.setTextSize(15);
-        root.addView(stats);
-
-        TextView help = new TextView(this);
-        help.setTextSize(13);
-        help.setTextColor(Color.GRAY);
-        help.setText("Tips for best results on your Galaxy:\n\n"
-                + "• Settings › Connections › More connection settings › Private DNS → Off "
-                + "(otherwise DNS bypasses this blocker).\n"
-                + "• In Chrome/Samsung Internet, turn off \"Use secure DNS\".\n"
-                + "• Settings › Connections › More connection settings › VPN › ⚙ next to "
-                + "Simple AdBlock → turn on \"Always-on VPN\" so it starts after reboot.\n"
-                + "• Settings › Apps › Simple AdBlock › Battery → Unrestricted.\n\n"
-                + "Auto-close ads: if Samsung says \"Restricted setting\", go to Settings › Apps › "
-                + "Simple AdBlock › ⋮ (top right) › \"Allow restricted settings\", then try again.\n"
-                + "Reward ads (like revives) only pay out if you watch them. To keep getting them, "
-                + "add the game under \"Games where ads are allowed\", or pause ad blocking first "
-                + "with the Quick Settings tile (swipe down twice › ✎ edit › drag \"Ad blocking\" in).\n\n"
-                + "Note: ads that come from the same servers as the app's content "
-                + "(e.g. YouTube, Instagram, Facebook feed ads) can't be blocked this way.");
-        root.addView(help);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(root);
-        setContentView(scroll);
+        mainButton.setOnClickListener(v -> onMainButton());
+        secondaryButton.setOnClickListener(v -> onSecondaryButton());
+        updateButton.setOnClickListener(v -> updateList());
+        findViewById(R.id.autoCloseRow).setOnClickListener(v -> onAutoCloseToggled(!autoCloseSwitch.isChecked()));
+        autoCloseSwitch.setOnClickListener(v -> onAutoCloseToggled(autoCloseSwitch.isChecked()));
+        findViewById(R.id.allowedRow).setOnClickListener(v ->
+                startActivity(new Intent(this, AppPickerActivity.class)));
+        findViewById(R.id.tileRow).setOnClickListener(v -> addQuickSettingsTile());
+        findViewById(R.id.tipsHeader).setOnClickListener(v -> toggleTips());
 
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -133,63 +101,208 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void startBlocking() {
-        Intent prepare = VpnService.prepare(this);
-        if (prepare != null) {
-            startActivityForResult(prepare, VPN_REQUEST);
+    @Override protected void onResume() {
+        super.onResume();
+        refreshSettings();
+        handler.post(ticker);
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        handler.removeCallbacks(ticker);
+    }
+
+    // ---- Status card -------------------------------------------------------------------------
+
+    private enum State { OFF, PAUSED, ON }
+
+    private State state() {
+        if (!AdBlockVpnService.running) return State.OFF;
+        return Prefs.isPaused(this) ? State.PAUSED : State.ON;
+    }
+
+    private void onMainButton() {
+        switch (state()) {
+            case OFF:
+                Prefs.setPaused(this, false);
+                Intent consent = VpnService.prepare(this);
+                if (consent != null) vpnConsent.launch(consent); else startVpn();
+                break;
+            case PAUSED:
+                Prefs.setPaused(this, false);
+                break;
+            case ON:
+                break;
+        }
+        refreshLive();
+    }
+
+    private void onSecondaryButton() {
+        if (state() == State.ON) {
+            Prefs.setPaused(this, true);
         } else {
-            onActivityResult(VPN_REQUEST, RESULT_OK, null);
+            startService(new Intent(this, AdBlockVpnService.class).setAction(AdBlockVpnService.ACTION_STOP));
+            Prefs.setPaused(this, false);
         }
+        handler.postDelayed(this::refreshLive, 300);
+        refreshLive();
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == VPN_REQUEST && resultCode == RESULT_OK) {
-            Intent i = new Intent(this, AdBlockVpnService.class).setAction(AdBlockVpnService.ACTION_START);
-            startForegroundService(i);
-            handler.postDelayed(this::refresh, 500);
-        }
+    private void startVpn() {
+        startForegroundService(new Intent(this, AdBlockVpnService.class)
+                .setAction(AdBlockVpnService.ACTION_START));
+        handler.postDelayed(this::refreshLive, 400);
     }
 
-    private void stopBlocking() {
-        startService(new Intent(this, AdBlockVpnService.class).setAction(AdBlockVpnService.ACTION_STOP));
-        handler.postDelayed(this::refresh, 300);
+    private void refreshLive() {
+        State s = state();
+        int fg, bg;
+        switch (s) {
+            case ON:
+                fg = R.color.status_on; bg = R.color.status_on_container;
+                statusTitle.setText("You're protected");
+                statusDetail.setText("Blocking ads in all apps");
+                mainButton.setVisibility(View.GONE);
+                secondaryButton.setVisibility(View.VISIBLE);
+                secondaryButton.setText("Pause");
+                break;
+            case PAUSED:
+                fg = R.color.status_paused; bg = R.color.status_paused_container;
+                statusTitle.setText("Paused");
+                statusDetail.setText("Ads will show until you resume");
+                mainButton.setVisibility(View.VISIBLE);
+                mainButton.setText("Resume");
+                secondaryButton.setVisibility(View.VISIBLE);
+                secondaryButton.setText("Turn off");
+                break;
+            default:
+                fg = R.color.status_off; bg = R.color.status_off_container;
+                statusTitle.setText("Protection is off");
+                statusDetail.setText("Ads will show in your apps");
+                mainButton.setVisibility(View.VISIBLE);
+                mainButton.setText("Turn on");
+                secondaryButton.setVisibility(View.GONE);
+                break;
+        }
+        statusIcon.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, bg)));
+        statusIcon.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(this, fg)));
+
+        statBlocked.setText(numbers.format(AdBlockVpnService.blockedCount.get()));
+        statClosed.setText(numbers.format(AdCloserService.adsClosed.get()));
+
+        boolean connected = AdCloserService.connected;
+        autoCloseSwitch.setChecked(connected && Prefs.autoCloseOn(this));
+        autoCloseSummary.setText(!connected ? "Needs a one-time setup"
+                : Prefs.autoCloseOn(this) ? "Closes full-screen ads and returns you to the game"
+                : "Off");
+    }
+
+    // ---- Settings rows -----------------------------------------------------------------------
+
+    private void onAutoCloseToggled(boolean on) {
+        if (!AdCloserService.connected) {
+            autoCloseSwitch.setChecked(false);
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Turn on auto-close")
+                    .setMessage("Android asks you to switch this on yourself.\n\n"
+                            + "1. Tap Installed apps\n2. Tap Simple AdBlock\n3. Turn it on\n\n"
+                            + "If it says \"Restricted setting\", go to Settings › Apps › "
+                            + "Simple AdBlock › ⋮ › Allow restricted settings, then try again.")
+                    .setPositiveButton("Open settings", (d, w) ->
+                            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                    .setNegativeButton("Not now", null)
+                    .show();
+            return;
+        }
+        Prefs.setAutoCloseOn(this, on);
+        refreshLive();
+    }
+
+    private void refreshSettings() {
+        Set<String> allowed = Prefs.adsAllowedApps(this);
+        if (allowed.isEmpty()) {
+            allowedSummary.setText("None yet. Add games where you watch ads for revives");
+        } else {
+            PackageManager pm = getPackageManager();
+            List<String> names = new ArrayList<>();
+            for (String pkg : allowed) {
+                try {
+                    names.add(String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0))));
+                } catch (PackageManager.NameNotFoundException ignored) { }
+            }
+            java.util.Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
+            String text = names.isEmpty() ? "None installed" : String.join(", ",
+                    names.subList(0, Math.min(2, names.size())));
+            if (names.size() > 2) text += " +" + (names.size() - 2) + " more";
+            allowedSummary.setText(text);
+        }
+
+        int count = AdBlockVpnService.running ? AdBlockVpnService.listSize : Prefs.listCount(this);
+        File f = new File(getFilesDir(), AdBlockVpnService.HOSTS_FILE);
+        listTitle.setText(count > 0 ? numbers.format(count) + " ad & tracker domains" : "Ad & tracker domains");
+        if (updating) {
+            listSummary.setText("Updating…");
+        } else if (f.exists()) {
+            listSummary.setText("Updated " + DateUtils.getRelativeTimeSpanString(f.lastModified(),
+                    System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS));
+        } else {
+            listSummary.setText("Starter list. Full list downloads when you turn on");
+        }
     }
 
     private void updateList() {
-        Toast.makeText(this, "Downloading block list…", Toast.LENGTH_SHORT).show();
+        if (updating) return;
+        updating = true;
+        updateButton.setEnabled(false);
+        refreshSettings();
         new Thread(() -> {
             boolean ok = AdBlockVpnService.downloadList(this);
             if (ok) AdBlockVpnService.reloadIfRunning(this);
-            runOnUiThread(() -> Toast.makeText(this,
-                    ok ? "Block list updated" : "Download failed – check your connection",
-                    Toast.LENGTH_LONG).show());
+            if (ok && !AdBlockVpnService.running) countDownloadedList();
+            runOnUiThread(() -> {
+                updating = false;
+                updateButton.setEnabled(true);
+                handler.postDelayed(this::refreshSettings, 600);
+                refreshSettings();
+                Snackbar.make(findViewById(R.id.scroll),
+                        ok ? "Block list updated" : "Couldn't download. Check your connection",
+                        Snackbar.LENGTH_SHORT).show();
+            });
         }).start();
     }
 
-    private void refresh() {
-        boolean on = AdBlockVpnService.running;
-        boolean enabled = Prefs.autoCloseEnabled(this);
-        status.setText(!on ? "○ Protection OFF" : enabled ? "● Protection ON" : "Ⅱ Protection PAUSED");
-        status.setTextColor(on ? Color.parseColor("#2E7D32") : Color.parseColor("#C62828"));
-        toggle.setText(on ? "Turn off" : "Turn on");
-        boolean closerOn = AdCloserService.connected && enabled;
-        closerStatus.setText(!AdCloserService.connected ? "○ Auto-close ads OFF (not set up)"
-                : enabled ? "● Auto-close ads ON" : "Ⅱ Ad blocking PAUSED");
-        pauseButton.setText(enabled ? "Pause all ad blocking" : "Resume ad blocking");
-        allowedButton.setText("Games where ads are allowed (" + Prefs.adsAllowedApps(this).size() + ")");
-        closerStatus.setTextColor(closerOn ? Color.parseColor("#2E7D32") : Color.parseColor("#C62828"));
-        long blocked = AdBlockVpnService.blockedCount.get();
-        long total = AdBlockVpnService.totalCount.get();
-        String last = AdBlockVpnService.lastBlocked;
-        stats.setText("Domains in block list: " + AdBlockVpnService.listSize
-                + "\nLookups checked: " + total
-                + "\nAd/tracker lookups blocked: " + blocked
-                + "\nPop-up ads auto-closed: " + AdCloserService.adsClosed.get()
-                + (last.isEmpty() ? "" : "\nLast blocked: " + last));
+    private void countDownloadedList() {
+        Blocklist bl = new Blocklist();
+        try (java.io.InputStream in = new java.io.FileInputStream(
+                new File(getFilesDir(), AdBlockVpnService.HOSTS_FILE))) {
+            bl.load(in);
+            Prefs.setListCount(this, bl.size());
+        } catch (java.io.IOException ignored) { }
     }
 
-    @Override protected void onResume() { super.onResume(); handler.post(ticker); }
-    @Override protected void onPause() { super.onPause(); handler.removeCallbacks(ticker); }
+    private void addQuickSettingsTile() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            StatusBarManager sbm = getSystemService(StatusBarManager.class);
+            sbm.requestAddTileService(new ComponentName(this, AutoCloseTile.class), "Ad blocking",
+                    Icon.createWithResource(this, R.drawable.ic_notify), getMainExecutor(), result -> {
+                        if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) {
+                            Snackbar.make(findViewById(R.id.scroll),
+                                    "The tile is already in Quick Settings", Snackbar.LENGTH_SHORT).show();
+                        }
+                    });
+        } else {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Add the pause tile")
+                    .setMessage("Swipe down twice, tap ✎ (edit), then drag \"Ad blocking\" into your tiles.")
+                    .setPositiveButton("OK", null)
+                    .show();
+        }
+    }
+
+    private void toggleTips() {
+        TransitionManager.beginDelayedTransition((ViewGroup) findViewById(R.id.content));
+        boolean show = tipsBody.getVisibility() != View.VISIBLE;
+        tipsBody.setVisibility(show ? View.VISIBLE : View.GONE);
+        tipsChevron.animate().rotation(show ? 180 : 0).setDuration(200).start();
+    }
 }

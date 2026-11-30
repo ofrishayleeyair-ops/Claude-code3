@@ -56,7 +56,7 @@ public class AdCloserService extends AccessibilityService {
 
     /** False when auto-close is paused, or the user allowed ads in this app (for rewards). */
     private boolean shouldClose(CharSequence pkg) {
-        if (!Prefs.autoCloseEnabled(this)) return false;
+        if (Prefs.isPaused(this) || !Prefs.autoCloseOn(this)) return false;
         return pkg == null || !Prefs.adsAllowedApps(this).contains(pkg.toString());
     }
 
@@ -75,7 +75,7 @@ public class AdCloserService extends AccessibilityService {
 
     private void tryClose() {
         if (adPackage == null) return;
-        if (!Prefs.autoCloseEnabled(this)) { finishAd(false); return; } // paused mid-ad
+        if (Prefs.isPaused(this) || !Prefs.autoCloseOn(this)) { finishAd(false); return; }
         if (SystemClock.uptimeMillis() - adSince > GIVE_UP_MS) { finishAd(false); return; }
 
         AccessibilityNodeInfo root = getRootInActiveWindow();
