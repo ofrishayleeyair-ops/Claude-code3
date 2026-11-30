@@ -1,0 +1,30 @@
+# Simple AdBlock (Android)
+
+A tiny, no-root ad blocker for Android phones (made for a Galaxy S25+).
+It blocks ad and tracker domains **system-wide, in every app**, using the
+[StevenBlack hosts list](https://github.com/StevenBlack/hosts) (~80,000 domains).
+
+## How it works
+The app starts a local "VPN" that only captures DNS lookups. When an app asks for an
+ad server (e.g. `doubleclick.net`), the app answers "doesn't exist", so the ad never
+loads. All other lookups are forwarded to Cloudflare (1.1.1.1) / Google (8.8.8.8) DNS.
+Your normal traffic never passes through the app, so speed and battery are unaffected.
+Nothing is logged or sent anywhere.
+
+## Getting the APK
+1. On GitHub, open **Actions → Build Simple AdBlock APK** → latest successful run.
+2. Download the **SimpleAdBlock-apk** artifact (a zip) and unzip it on your phone.
+3. Tap `app-debug.apk`, allow "Install unknown apps" for your browser/Files app when asked.
+
+## Setup on the S25+
+1. Open Simple AdBlock → **Turn on** → accept the VPN prompt.
+2. Settings › Connections › More connection settings › **Private DNS → Off**.
+3. Same screen › **VPN** › ⚙ Simple AdBlock › enable **Always-on VPN** (survives reboots).
+4. Settings › Apps › Simple AdBlock › Battery › **Unrestricted**.
+5. In Chrome / Samsung Internet, turn off "Use secure DNS".
+
+## Limits (true of every non-root blocker)
+- Ads served from the same servers as the content — **YouTube, Instagram, Facebook,
+  TikTok feed ads** — cannot be blocked by DNS.
+- Only one VPN can run at a time, so it can't be combined with another VPN app.
+- If an app breaks, it's usually because a domain it needs is on the list.
