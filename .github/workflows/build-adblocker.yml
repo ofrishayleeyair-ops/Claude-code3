@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "adblocker/**"
+      - "!adblocker/screenshots/**"
       - ".github/workflows/build-adblocker.yml"
   workflow_dispatch:
 
@@ -34,7 +35,10 @@ jobs:
   screenshots:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: SimpleAdBlock-apk
@@ -78,3 +82,13 @@ jobs:
         with:
           name: screenshots
           path: shots/
+      - name: Save screenshots to the branch
+        run: |
+          mkdir -p adblocker/screenshots
+          cp shots/*.png adblocker/screenshots/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add adblocker/screenshots
+          git diff --cached --quiet && exit 0
+          git commit -m "Update app screenshots [skip ci]"
+          git push
