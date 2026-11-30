@@ -22,8 +22,14 @@ Turn it on: app › **Set up auto-close ads** › Installed apps › Simple AdBl
 If Samsung shows **"Restricted setting"**: Settings › Apps › Simple AdBlock › ⋮ ›
 **Allow restricted settings**, then try again.
 
-It also closes "watch an ad to get a reward" videos, so you won't get those rewards
-while it's on. Some ads won't let anything close them until their countdown ends; those
+## Reward ads (revives, extra lives, coins)
+Reward ads only pay out when you actually watch them, so there are two ways to keep them:
+- **Games where ads are allowed:** in the app, tick games like Block Blast. Ads in those
+  games are neither blocked nor auto-closed, so revive ads load and pay out. Every other
+  app stays ad-blocked.
+- **Quick Settings tile "Ad blocking":** swipe down twice › ✎ (edit) › drag *Ad blocking*
+  into your tiles. One tap pauses all blocking (DNS + auto-close) and another tap turns it
+  back on. Give it a couple of seconds after resuming before ads are blocked again. Some ads won't let anything close them until their countdown ends; those
 are closed the moment the countdown finishes.
 
 ## Getting the APK

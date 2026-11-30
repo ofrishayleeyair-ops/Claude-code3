@@ -70,6 +70,9 @@ public class AdBlockVpnService extends VpnService {
             startVpn();
         } else if (intent != null && "RELOAD".equals(intent.getAction())) {
             new Thread(this::loadBlocklist, "list-reload").start();
+        } else if (intent != null && "RESTART".equals(intent.getAction())) {
+            closeTunnel(); // picks up a changed "ads allowed" app list
+            startVpn();
         }
         return START_STICKY;
     }
@@ -84,10 +87,15 @@ public class AdBlockVpnService extends VpnService {
                     .addRoute(FAKE_DNS, 32)   // only DNS to our fake server enters the tunnel
                     .setBlocking(true)
                     .setMtu(1500);
-            try {
-                // Our own list download should use the normal network directly.
-                b.addDisallowedApplication(getPackageName());
-            } catch (PackageManager.NameNotFoundException ignored) { }
+            // Our own list download, and games where the user allows ads (so reward ads
+            // like revives can load), use the normal network directly.
+            java.util.Set<String> bypass = Prefs.adsAllowedApps(this);
+            bypass.add(getPackageName());
+            for (String pkg : bypass) {
+                try {
+                    b.addDisallowedApplication(pkg);
+                } catch (PackageManager.NameNotFoundException ignored) { } // uninstalled
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) b.setMetered(false);
             tun = b.establish();
         } catch (Exception e) {
@@ -117,7 +125,7 @@ public class AdBlockVpnService extends VpnService {
                 Packets.DnsQuery q = Packets.parse(buf, n);
                 if (q == null) continue;
                 totalCount.incrementAndGet();
-                if (blocklist.isBlocked(q.queryName)) {
+                if (Prefs.autoCloseEnabled(this) && blocklist.isBlocked(q.queryName)) {
                     blockedCount.incrementAndGet();
                     lastBlocked = q.queryName;
                     byte[] ans = Packets.blockedResponse(q.dnsPayload);
@@ -222,14 +230,23 @@ public class AdBlockVpnService extends VpnService {
         }
     }
 
-    private void stopVpn() {
+    private void closeTunnel() {
         running = false;
         if (pool != null) pool.shutdownNow();
         try {
             if (tun != null) tun.close();
         } catch (IOException ignored) { }
         tun = null;
+    }
+
+    private void stopVpn() {
+        closeTunnel();
         stopForeground(STOP_FOREGROUND_REMOVE);
+    }
+
+    /** Re-applies the "ads allowed" app list if blocking is running. */
+    public static void restartIfRunning(android.content.Context ctx) {
+        if (running) ctx.startService(new Intent(ctx, AdBlockVpnService.class).setAction("RESTART"));
     }
 
     @Override

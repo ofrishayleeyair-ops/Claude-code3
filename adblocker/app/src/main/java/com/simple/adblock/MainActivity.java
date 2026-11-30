@@ -25,6 +25,8 @@ public class MainActivity extends Activity {
     private TextView status;
     private TextView stats;
     private TextView closerStatus;
+    private Button pauseButton;
+    private Button allowedButton;
     private Button toggle;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
@@ -84,6 +86,19 @@ public class MainActivity extends Activity {
         root.addView(closer, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
+        pauseButton = new Button(this);
+        pauseButton.setOnClickListener(v -> {
+            Prefs.setAutoCloseEnabled(this, !Prefs.autoCloseEnabled(this));
+            refresh();
+        });
+        root.addView(pauseButton, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        allowedButton = new Button(this);
+        allowedButton.setOnClickListener(v -> startActivity(new Intent(this, AppPickerActivity.class)));
+        root.addView(allowedButton, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
         stats = new TextView(this);
         stats.setPadding(0, pad, 0, pad);
         stats.setTextSize(15);
@@ -101,8 +116,9 @@ public class MainActivity extends Activity {
                 + "• Settings › Apps › Simple AdBlock › Battery → Unrestricted.\n\n"
                 + "Auto-close ads: if Samsung says \"Restricted setting\", go to Settings › Apps › "
                 + "Simple AdBlock › ⋮ (top right) › \"Allow restricted settings\", then try again.\n"
-                + "Heads-up: auto-close also closes \"watch an ad for a reward\" videos, so you "
-                + "won't get those rewards while it's on.\n\n"
+                + "Reward ads (like revives) only pay out if you watch them. To keep getting them, "
+                + "add the game under \"Games where ads are allowed\", or pause ad blocking first "
+                + "with the Quick Settings tile (swipe down twice › ✎ edit › drag \"Ad blocking\" in).\n\n"
                 + "Note: ads that come from the same servers as the app's content "
                 + "(e.g. YouTube, Instagram, Facebook feed ads) can't be blocked this way.");
         root.addView(help);
@@ -154,11 +170,15 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         boolean on = AdBlockVpnService.running;
-        status.setText(on ? "● Protection ON" : "○ Protection OFF");
+        boolean enabled = Prefs.autoCloseEnabled(this);
+        status.setText(!on ? "○ Protection OFF" : enabled ? "● Protection ON" : "Ⅱ Protection PAUSED");
         status.setTextColor(on ? Color.parseColor("#2E7D32") : Color.parseColor("#C62828"));
         toggle.setText(on ? "Turn off" : "Turn on");
-        boolean closerOn = AdCloserService.connected;
-        closerStatus.setText(closerOn ? "● Auto-close ads ON" : "○ Auto-close ads OFF");
+        boolean closerOn = AdCloserService.connected && enabled;
+        closerStatus.setText(!AdCloserService.connected ? "○ Auto-close ads OFF (not set up)"
+                : enabled ? "● Auto-close ads ON" : "Ⅱ Ad blocking PAUSED");
+        pauseButton.setText(enabled ? "Pause all ad blocking" : "Resume ad blocking");
+        allowedButton.setText("Games where ads are allowed (" + Prefs.adsAllowedApps(this).size() + ")");
         closerStatus.setTextColor(closerOn ? Color.parseColor("#2E7D32") : Color.parseColor("#C62828"));
         long blocked = AdBlockVpnService.blockedCount.get();
         long total = AdBlockVpnService.totalCount.get();

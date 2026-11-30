@@ -40,7 +40,7 @@ public class AdCloserService extends AccessibilityService {
         CharSequence cls = e.getClassName();
         CharSequence pkg = e.getPackageName();
         if (AdRules.isAdScreen(cls)) {
-            if (adPackage == null) {
+            if (adPackage == null && shouldClose(pkg)) {
                 adPackage = pkg == null ? "" : pkg.toString();
                 adSince = SystemClock.uptimeMillis();
                 handler.removeCallbacks(tick);
@@ -52,6 +52,12 @@ public class AdCloserService extends AccessibilityService {
             // A normal (non-ad) screen came to the front: the ad is gone.
             finishAd(true);
         }
+    }
+
+    /** False when auto-close is paused, or the user allowed ads in this app (for rewards). */
+    private boolean shouldClose(CharSequence pkg) {
+        if (!Prefs.autoCloseEnabled(this)) return false;
+        return pkg == null || !Prefs.adsAllowedApps(this).contains(pkg.toString());
     }
 
     /** Popups/dialogs/toasts also send window events; only real Activities end the ad. */
@@ -69,6 +75,7 @@ public class AdCloserService extends AccessibilityService {
 
     private void tryClose() {
         if (adPackage == null) return;
+        if (!Prefs.autoCloseEnabled(this)) { finishAd(false); return; } // paused mid-ad
         if (SystemClock.uptimeMillis() - adSince > GIVE_UP_MS) { finishAd(false); return; }
 
         AccessibilityNodeInfo root = getRootInActiveWindow();
