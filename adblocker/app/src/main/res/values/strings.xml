@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Simple AdBlock</string>
+    <string name="ad_closer_label">Simple AdBlock – auto-close ads</string>
+    <string name="ad_closer_description">Detects full-screen ads in games and apps, taps their close/skip button or presses Back, and returns you to your game. It only looks at screens that belong to ad networks and never reads or stores anything you type.</string>
 </resources>

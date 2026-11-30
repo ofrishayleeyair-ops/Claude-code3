@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -23,6 +24,7 @@ public class MainActivity extends Activity {
 
     private TextView status;
     private TextView stats;
+    private TextView closerStatus;
     private Button toggle;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
@@ -67,6 +69,21 @@ public class MainActivity extends Activity {
         root.addView(update, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
+        closerStatus = new TextView(this);
+        closerStatus.setTextSize(18);
+        closerStatus.setPadding(0, pad, 0, pad / 2);
+        root.addView(closerStatus);
+
+        Button closer = new Button(this);
+        closer.setText("Set up auto-close ads");
+        closer.setOnClickListener(v -> {
+            Toast.makeText(this, "Tap \"Installed apps\" › Simple AdBlock › turn it on",
+                    Toast.LENGTH_LONG).show();
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        });
+        root.addView(closer, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
         stats = new TextView(this);
         stats.setPadding(0, pad, 0, pad);
         stats.setTextSize(15);
@@ -82,6 +99,10 @@ public class MainActivity extends Activity {
                 + "• Settings › Connections › More connection settings › VPN › ⚙ next to "
                 + "Simple AdBlock → turn on \"Always-on VPN\" so it starts after reboot.\n"
                 + "• Settings › Apps › Simple AdBlock › Battery → Unrestricted.\n\n"
+                + "Auto-close ads: if Samsung says \"Restricted setting\", go to Settings › Apps › "
+                + "Simple AdBlock › ⋮ (top right) › \"Allow restricted settings\", then try again.\n"
+                + "Heads-up: auto-close also closes \"watch an ad for a reward\" videos, so you "
+                + "won't get those rewards while it's on.\n\n"
                 + "Note: ads that come from the same servers as the app's content "
                 + "(e.g. YouTube, Instagram, Facebook feed ads) can't be blocked this way.");
         root.addView(help);
@@ -136,12 +157,16 @@ public class MainActivity extends Activity {
         status.setText(on ? "● Protection ON" : "○ Protection OFF");
         status.setTextColor(on ? Color.parseColor("#2E7D32") : Color.parseColor("#C62828"));
         toggle.setText(on ? "Turn off" : "Turn on");
+        boolean closerOn = AdCloserService.connected;
+        closerStatus.setText(closerOn ? "● Auto-close ads ON" : "○ Auto-close ads OFF");
+        closerStatus.setTextColor(closerOn ? Color.parseColor("#2E7D32") : Color.parseColor("#C62828"));
         long blocked = AdBlockVpnService.blockedCount.get();
         long total = AdBlockVpnService.totalCount.get();
         String last = AdBlockVpnService.lastBlocked;
         stats.setText("Domains in block list: " + AdBlockVpnService.listSize
                 + "\nLookups checked: " + total
                 + "\nAd/tracker lookups blocked: " + blocked
+                + "\nPop-up ads auto-closed: " + AdCloserService.adsClosed.get()
                 + (last.isEmpty() ? "" : "\nLast blocked: " + last));
     }
 

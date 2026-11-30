@@ -11,6 +11,21 @@ loads. All other lookups are forwarded to Cloudflare (1.1.1.1) / Google (8.8.8.8
 Your normal traffic never passes through the app, so speed and battery are unaffected.
 Nothing is logged or sent anywhere.
 
+## Auto-close pop-up ads (games)
+Some games still show full-screen ads (when the ad is cached or comes from an allowed server).
+The **auto-close** feature watches for screens that belong to ad networks (AdMob, AppLovin,
+Unity Ads, ironSource, Vungle, Meta, Mintegral, Pangle, Chartboost, …). As soon as one
+appears, it taps the ad's Close/Skip button, or presses Back, until you're back in your game.
+If the ad opens the Play Store by itself, it goes back to the game too.
+
+Turn it on: app › **Set up auto-close ads** › Installed apps › Simple AdBlock › On.
+If Samsung shows **"Restricted setting"**: Settings › Apps › Simple AdBlock › ⋮ ›
+**Allow restricted settings**, then try again.
+
+It also closes "watch an ad to get a reward" videos, so you won't get those rewards
+while it's on. Some ads won't let anything close them until their countdown ends; those
+are closed the moment the countdown finishes.
+
 ## Getting the APK
 1. On GitHub, open **Actions → Build Simple AdBlock APK** → latest successful run.
 2. Download the **SimpleAdBlock-apk** artifact (a zip) and unzip it on your phone.
