@@ -67,7 +67,9 @@ public class MainActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        Ui.applySystemBarPadding(findViewById(R.id.content), true, true);
+        // Scroll area stops below the status bar; content pads above the gesture bar.
+        Ui.applySystemBarPadding(findViewById(R.id.scroll), true, false);
+        Ui.applySystemBarPadding(findViewById(R.id.content), false, true);
 
         statusIcon = findViewById(R.id.statusIcon);
         statusTitle = findViewById(R.id.statusTitle);
@@ -160,6 +162,7 @@ public class MainActivity extends AppCompatActivity {
         switch (s) {
             case ON:
                 fg = R.color.status_on; bg = R.color.status_on_container;
+                statusIcon.setImageResource(R.drawable.ic_shield_check);
                 statusTitle.setText("You're protected");
                 statusDetail.setText("Blocking ads in all apps");
                 mainButton.setVisibility(View.GONE);
@@ -168,6 +171,7 @@ public class MainActivity extends AppCompatActivity {
                 break;
             case PAUSED:
                 fg = R.color.status_paused; bg = R.color.status_paused_container;
+                statusIcon.setImageResource(R.drawable.ic_shield_pause);
                 statusTitle.setText("Paused");
                 statusDetail.setText("Ads will show until you resume");
                 mainButton.setVisibility(View.VISIBLE);
@@ -177,6 +181,7 @@ public class MainActivity extends AppCompatActivity {
                 break;
             default:
                 fg = R.color.status_off; bg = R.color.status_off_container;
+                statusIcon.setImageResource(R.drawable.ic_shield_off);
                 statusTitle.setText("Protection is off");
                 statusDetail.setText("Ads will show in your apps");
                 mainButton.setVisibility(View.VISIBLE);
@@ -246,7 +251,7 @@ public class MainActivity extends AppCompatActivity {
             listSummary.setText("Updated " + DateUtils.getRelativeTimeSpanString(f.lastModified(),
                     System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS));
         } else {
-            listSummary.setText("Starter list. Full list downloads when you turn on");
+            listSummary.setText("Starter list for now");
         }
     }
 
