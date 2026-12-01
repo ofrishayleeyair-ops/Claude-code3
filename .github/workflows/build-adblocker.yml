@@ -11,6 +11,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: adblocker
@@ -31,6 +33,16 @@ jobs:
         with:
           name: SimpleAdBlock-apk
           path: adblocker/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish APK as a direct download (no GitHub login needed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk SimpleAdBlock.apk
+          gh release delete adblocker-latest --yes --cleanup-tag || true
+          gh release create adblocker-latest SimpleAdBlock.apk \
+            --target "$GITHUB_SHA" \
+            --title "Simple AdBlock (latest)" \
+            --notes "Tap SimpleAdBlock.apk below to download and install on your phone."
 
   screenshots:
     needs: build

@@ -33,9 +33,11 @@ Reward ads only pay out when you actually watch them, so there are two ways to k
 are closed the moment the countdown finishes.
 
 ## Getting the APK
-1. On GitHub, open **Actions → Build Simple AdBlock APK** → latest successful run.
-2. Download the **SimpleAdBlock-apk** artifact (a zip) and unzip it on your phone.
-3. Tap `app-debug.apk`, allow "Install unknown apps" for your browser/Files app when asked.
+On your phone, open this link and the APK downloads directly (no GitHub account needed):
+
+https://github.com/ofrishayleeyair-ops/Claude-code3/releases/download/adblocker-latest/SimpleAdBlock.apk
+
+Then tap the download, allow "Install unknown apps" for your browser when asked, and tap Install.
 
 ## Setup on the S25+
 1. Open Simple AdBlock → **Turn on** → accept the VPN prompt.
